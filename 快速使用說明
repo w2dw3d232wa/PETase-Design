@@ -1,0 +1,35 @@
+🚀 快速使用說明 (Usage & Commands)
+1. 啟動背景生成任務 (RFdiffusion2 + LigandMPNN)
+於工作目錄下呼叫設定檔並於背景執行，同時記錄 PID 與 Log：
+# 執行 pipeline 並將輸出導向背景日誌
+nohup apptainer exec --nv --bind /nas:/nas \
+  /nas/lab/protein_design/RFdiffusion2/rf_diffusion_sandbox \
+  python rf_diffusion/benchmark/pipeline.py \
+  --config-name=PETv5 > petv5_run.log 2>&1 &
+
+# 檢視即時運算進度
+tail -f petv5_run.log
+2. 執行自動化幾何篩選與綜合排序
+進入篩選器目錄 /nas/lab/oliver/RFdiffusion_V2/filter/ 執行後處理管線：
+cd /nas/lab/oliver/RFdiffusion_V2/filter/
+
+# 步驟一：執行催化幾何硬性過濾
+python 3_chai_geometry_filter.py --project PETv5
+
+# 步驟二：計算綜合分數並產出排名表
+python 4_chai_score_rank.py --project PETv5
+
+# 步驟三：自動收集 Top 10 候選 PDB 至 analysis/top_candidates/
+python 5_collect_top_candidates.py --project PETv5
+3. 核心配置範例 (PETv5.json & PETv5.yaml)
+PETv5.json（鎖定 W130, S131, W156, D177, H208 催化核心與關鍵原子）：
+{
+  "active_site_unindexed_atomic": "inference.input_pdb=5XH3_clean.pdb inference.ligand='856' contigmap.contigs=['30-50,A130-131,20-40,A156-156,15-30,A177-177,20-40,A208-208,30-50'] inference.contig_as_guidepost=False contigmap.contig_atoms=\"{'A130':'CG,CD1,CD2,NE1,CE2,CE3,CZ2,CZ3,CH2','A131':'OG','A156':'CG,CD1,CD2,NE1,CE2,CE3,CZ2,CZ3,CH2','A177':'CG,OD1,OD2','A208':'CG,ND1,CD2,CE1,NE2'}\""
+}
+PETv5.yaml：
+outdir: /nas/lab/oliver/RFdiffusion_V2/pipeline_outputs/PETv5
+defaults:
+  - enzyme_bench_n41
+  - _self_
+📊 跨世代設計演化與實驗成果 (Evolution & Benchmark Results)1. 世代演進總覽 (v1 → v5)世代版本設計哲學與約束策略關鍵發現與指標表現物理意義與瓶頸診斷WT (5XH3)天然野生型基準pLDDT: 92.5 · ipTM: 0.550 · Affinity: 0.273結構極穩但熱穩定性低，且天然口袋非專為高分子塑膠演化。PET200v1過度約束（9 區塊 + 12 側鏈全鎖）pLDDT: ~62.0 · ipTM: < 0.500拓樸張力過大導致疏水核心無法正常堆疊，骨架脆弱崩潰。PET200v2保守改良（9 區塊 + 放寬側鏈原子）pLDDT: 81.84 · ipTM: 0.649 · Affinity: 0.409親和力超越野生型，但受限於野生型舊有迴圈，口袋契合度遇瓶頸。PET200v3極簡釋放（僅留 4 大催化/氧陰離子洞區塊）pLDDT: 89.85 · ipTM: 0.875解除幾何張力後摺疊緊密度逼近 WT，咬合力大幅突破。PET200v4拓樸重排（打亂 4 區塊一級序列順序）pLDDT: 88.85 · ipTM: 0.931AI 在非自然摺疊路徑中創造出高包覆性口袋，ipTM 創紀錄。PETv5 (最新)原子級精準鎖定（保留 W-S-D-H 催化核心與側鏈）Top1 pTM: 0.910 · pLDDT: 0.892成功保留催化核心與受質攻擊距離，穩定度極高，進入氧陰離子洞優化階段。
+2. 最新 PETv5 結構評分 Top 5 排行榜 (Chai-1 Prediction)RankDesign ID (PETv5)Aggregate ScorepTMipTMcomplex pLDDTBackbone RMSD (Å)特徵備註1cond0_32 (model_0)0.4040.8300.2970.8850.190⭐ Aggregate Score 第一2cond0_59 (model_0)0.3910.7460.3020.8080.059⭐ Backbone RMSD 最低（骨架最精準）3cond0_67 (model_0)0.3730.9100.2390.8920.128⭐ pTM 與整體折疊信心度最高4cond0_86 (model_0)0.3720.7190.2850.7630.131綜合幾何與配體表現均衡5cond0_82 (model_0)0.3710.8790.2440.8580.160蛋白質主體 Fold 結構極穩定
