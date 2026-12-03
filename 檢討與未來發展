@@ -1,0 +1,32 @@
+## 🔬 階段性檢討與未來展望 (Discussion & Future Directions)
+
+### ✅ 已驗證之成功突破
+1. **催化核心精準重現**：透過 `active_site_unindexed_atomic` 參數，RFdiffusion2 成功在全新骨架中完整保留了 `W130`–`S131`–`W156`–`D177`–`H208` 的空間相對幾何。
+2. **親核攻擊距離達標**：在 Chai-1 全原子預測與 ChimeraX 實測中，催化 `Ser` 的羥基氧（`OG`）能穩定維持在靠近 PET 受質酯鍵碳原子的有效攻擊範圍內，且整體蛋白骨架高度穩定（`pLDDT` 最高達 `0.892`）。
+
+---
+
+### ⚠️ 現存挑戰與結構檢討 (Critical Review)
+
+1. **氧陰離子洞（Oxyanion Hole）缺失**：
+   目前 PETv5 雖保留了催化三聯體，但尚未包含天然 PETase 中由 `Tyr58` 與 `Met132` 主鏈 NH 所構成的氧陰離子洞，且全新骨架中亦未自發形成新的 backbone NH 氫鍵供體來穩定四面體中間體（Tetrahedral intermediate）的 `O10` 氧原子。
+
+2. **催化 `Serine` 鄰近 $\alpha$-helix 偶極矩（Helix Dipole）與骨架維持**：
+   * 參考 *RFdiffusion2* 論文中的水解酶設計案例（如 Retroaldolase / Cysteine & Serine Hydrolase），活性位點旁的 **$\alpha$-helix N 端會產生局部正電場（Helix Macrodipole Positive Pole）**，能有效穩定水解過程中產生的負電氧陰離子過渡態，協助酯鍵斷裂。
+   * **改進策略**：後續在檢視生成模型時，需重點觀察催化 `Ser131` 周圍是否具備適當朝向的 $\alpha$-helix；並在 `contig_atoms` 設定中將 `Ser` 及其左右鄰近殘基的**主鏈原子（`N`, `CA`, `C`）**納入鎖定，以維持局部二級結構與主鏈氫鍵供體的幾何穩定性。
+
+3. **與野生型（WT `5XH3`）之序列比對（Sequence Alignment）驗證**：
+   * 為了確認 LigandMPNN 在非固定區段（Scaffold）設計出的胺基酸序列並非單純「背誦或複製」天然 PETase 的同源序列，必須將最終篩選出的 Top 候選序列與野生型 `5XH3` 進行 **Sequence Alignment**。
+   * 透過比對可量化整體 Sequence Identity / Similarity（驗證結構創新度 *Novelty*），並檢查催化核心與口袋周邊是否演化出全新的保守性疏水/極性殘基組合。
+
+---
+
+### 🚀 下一階段研究規劃 (Next Steps & RFdiffusion2 Advanced Features)
+
+1. **導入 RFdiffusion2 進階空間控制功能（`ORI` 與 `RASA`）**：
+   * **ORI（Origin 質心偏移控制）**：針對 PET 固體高分子表面難以進入深層口袋的物理限制，嘗試調整 `ORI` 座標，引導模型生成活性位點裸露於表面或呈「半月形／淺碗狀」拓樸的骨架，降低大分子受質的立體障礙（Steric Clash）。
+   * **RASA（Relative Accessible Surface Area 相對溶劑可及表面積）**：利用 `RASA` 條件控制配體與催化口袋的暴露程度，避免生成結構將配體完全包埋（Over-buried）而喪失受質進出通道（Access Channel）。
+
+2. **參考 M-CSA（Mechanism and Catalytic Site Atlas）資料庫尋找標準 Theozyme 模板**：
+   * 效法 *RFdiffusion2* 論文中針對 M-CSA 酵素基準測試的流程，直接至 **M-CSA 資料庫** 檢索已收錄的 PETase（或同源芳香族聚酯酶／角質酶）標準催化機制與活性位點結構。
+   * 直接提取 M-CSA 經過實驗驗證的催化幾何與關鍵官能基原子作為輸入 Theozyme，進行新一代結構生成（並可進一步與 **RFdiffusion3 / RF3** 進行跨模型效能對照）。
