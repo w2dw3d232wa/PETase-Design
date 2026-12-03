@@ -93,3 +93,6 @@
                        ▼
 [第三關：UCSF ChimeraX 微觀人工驗證]
 檢驗催化三聯體攻擊角度、雙硫鍵完整性及 Oxyanion Hole (NH → O10) 氫鍵
+
+
+https://app.notion.com/p/PETase-design-322ac9fc74a9803ba333c0784a0e42e3?source=copy_link notion 實驗記錄
