@@ -5,7 +5,7 @@
 **作者 / 維護者**：Oliver (施程耀)  
 **所屬單位**：國立臺灣海洋大學 生命科學暨生物科技學系 — 鄒文雄實驗室 (Tsou Lab)  
 **核心技術棧**：`RFdiffusion2` · `LigandMPNN` · `Chai-1` · `Boltz-2` · `UCSF ChimeraX`
-聯絡方式:(Gmail)oliver08550855@gmail.com
+**聯絡方式**:(Gmail)oliver08550855@gmail.com
 ---
 
 ## 📖 專案簡介 (Overview)
