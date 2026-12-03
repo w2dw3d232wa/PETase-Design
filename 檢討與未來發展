@@ -11,7 +11,7 @@
 1. **氧陰離子洞（Oxyanion Hole）缺失**：
    目前 PETv5 雖保留了催化三聯體，但尚未包含天然 PETase 中由 `Tyr58` 與 `Met132` 主鏈 NH 所構成的氧陰離子洞，且全新骨架中亦未自發形成新的 backbone NH 氫鍵供體來穩定四面體中間體（Tetrahedral intermediate）的 `O10` 氧原子。
 
-2. **催化 `Serine` 鄰近 $\alpha$-helix 偶極矩（Helix Dipole）與骨架維持**：
+2. **催化 `Serine` 鄰近 alpha-helix 偶極矩（Helix Dipole）與骨架維持**：
    * 參考 *RFdiffusion2* 論文中的水解酶設計案例（如 Retroaldolase / Cysteine & Serine Hydrolase），活性位點旁的 **$\alpha$-helix N 端會產生局部正電場（Helix Macrodipole Positive Pole）**，能有效穩定水解過程中產生的負電氧陰離子過渡態，協助酯鍵斷裂。
    * **改進策略**：後續在檢視生成模型時，需重點觀察催化 `Ser131` 周圍是否具備適當朝向的 $\alpha$-helix；並在 `contig_atoms` 設定中將 `Ser` 及其左右鄰近殘基的**主鏈原子（`N`, `CA`, `C`）**納入鎖定，以維持局部二級結構與主鏈氫鍵供體的幾何穩定性。
 
