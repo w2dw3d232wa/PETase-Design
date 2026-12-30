@@ -1,0 +1,128 @@
+How to use?
+
+Find the PDB first 
+第一步:Get PDB 
+add ORI in pdb 
+HETATM 9999  ORI ORI B 999       0.000   0.000   0.000  1.00  0.00           X           前面 3個0 是xyz 座標 可以更改 成你想要的重心位點
+
+第二步:cd ~/RFdiffusion_V2/rf_diffusion/benchmark
+建立  你的.json file 和 放入input file
+nano xxx.json 
+----依自己想要更改的condition 做更改---------------------------------------------------
+{
+"active_site_unindexed_atomic": "inference.input_pdb=5XH3_clean.pdb inference.ligand=\\'856\\' contigmap.contigs=[\\'30-50,A130-131,20-40,A156-156,15-30,A177-177,20-40,A208-208,30-50\\'] inference.contig_as_guidepost=False contigmap.contig_atoms=\"'{\\'A130\\':\\'CG,CD1,CD2,NE1,CE2,CE3,CZ2,CZ3,CH2\\',\\'A131\\':\\'OG\\',\\'A156\\':\\'CG,CD1,CD2,NE1,CE2,CE3,CZ2,CZ3,CH2\\',\\'A177\\':\\'OD1,OD2\\',\\'A208\\':\\'NE2,ND1\\'}'\""
+}
+---------------------------------------------------------------------------------------
+cd ~/RFdiffusion_V2/rf_diffusion/benchmark/input
+nano xxx.pdb
+
+第三步:cd ~/RFdiffusion_V2/rf_diffusion/benchmark/configs
+建立   你的.yaml file
+----依自己想要更改的condition 做更改---------------------------------------------------
+outdir: /nas/lab/oliver/RFdiffusion_V2/pipeline_outputs/PETv5_3
+
+defaults:
+  - enzyme_bench_n41
+  - _self_
+
+in_proc: True
+
+sweep:
+  command_args: >
+    --config-name=aa
+    inference.ckpt_path=/nas/lab/oliver/RFdiffusion_V2/rf_diffusion/model_weights/RFD_173.pt
+    inference.num_designs=350
+    denoiser.noise_scale_ca=0
+    denoiser.noise_scale_frame=0
+    inference.deterministic=True
+
+  num_per_condition: 350
+  num_per_job: 350
+
+  benchmark_json: PETasev5_2.json
+
+  stop_step: compile
+-------------------------------------他就會自己跑 RFdiffusion2-> LigandMPNN-> Chai-1 --------------------------------------------------
+第四步
+
+cd ~/RFdiffusion_V2
+更改run_rfdiffusion.sh 
+#!/bin/bash
+
+# 1. 進入 RFdiffusion2 工作目錄
+RF2_DIR="/nas/lab/oliver/RFdiffusion_V2"
+cd "$RF2_DIR" || exit 1
+
+# 2. 設定日誌檔案名稱
+LOG_FILE="PETv5_3_rf2_run.log"
+
+echo "======================================================"
+echo " 🚀 準備在背景啟動 RFdiffusion2 (PETv6 批次生成)"
+echo " 📝 監看日誌: tail -f ${LOG_FILE}"
+echo "======================================================"
+
+# 3. 解決 pipeline.py 找不到 rf_diffusion 模組的問題
+export PYTHONPATH="$RF2_DIR"
+
+# 4. 使用 nohup 在背景執行，並將輸出寫入 LOG_FILE
+# (注意：這裡加上了 python 來明確呼叫腳本)
+nohup apptainer exec --nv \
+    rf_diffusion/exec/bakerlab_rf_diffusion_aa.sif \
+    python rf_diffusion/benchmark/pipeline.py \
+    --config-name=PETv5_2 > "$LOG_FILE" 2>&1 &
+
+# 5. 抓取並顯示 PID，方便你未來管理
+PID=$!
+echo "✅ 成功送入背景執行！"
+echo "📌 處理程序 ID (PID): $PID"
+echo ""
+echo "👀 隨時查看進度請輸入："
+echo "   tail -f $LOG_FILE"
+echo "======================================================"
+
+
+查看 chai-1 and mPNN
+~/RFdiffusion_V2/pipeline_outputs/PETv5/ligmpnn/packed/chai1
+
+./run_rfdiffusion.sh
+Pipeline
+--------
+run_rfdiffusion.sh
+        |
+        v
+3_chai_geometry_filter.py
+        |
+        v
+geometry_summary.csv
+        |
+        v
+4_chai_score_rank.py
+        |
+        v
+final_chai_rank.csv
+        |
+        v
+5_collect_top_candidates.py
+        |
+        v
+top_candidates.csv
+--------
+
+
+cd ~/RFdiffusion_V2/filter
+
+# Step 1：活性位點幾何篩選
+python3 3_chai_geometry_filter.py --project (PETv5)
+
+# Step 2：整合 Chai-1 分數並排名
+python3 4_chai_score_rank.py --project (PETv5) --top 50
+
+# Step 3：收集排名前 10 名的 PDB
+python3 5_collect_top_candidates.py --project (PETv5) --top 10
+
+outputs 結果: ~/RFdiffusion_V2/pipeline_outputs/xxxx/analysis  查看final_chai_rank.csv and  top_candidates.csv
+
+
+這支程式使用的評分公式：
+\[FinalScore =0.50(ipTM)+0.30(complex\_pLDDT)-0.02(GeometryScore)\] 可以自己改權重
+
